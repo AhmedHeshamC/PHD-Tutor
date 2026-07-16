@@ -22,6 +22,7 @@ from ai_tutor.app.schemas import (
     NoteUpdate,
     RevisionResponse,
     Topic,
+    TopicCreate,
 )
 from ai_tutor.app.services.revision import RevisionService
 from ai_tutor.app.services.tutor import TutorService
@@ -84,7 +85,7 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
 
     # ---------------- Topics ----------------
     @app.post("/api/topics", response_model=Topic, status_code=201)
-    def create_topic(req: Topic, request: Request) -> Topic:
+    def create_topic(req: TopicCreate, request: Request) -> Topic:
         _rate_limit(request, settings)
         existing = topics.get_by_name(req.name)
         if existing:

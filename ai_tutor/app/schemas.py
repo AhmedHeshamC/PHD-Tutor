@@ -41,21 +41,34 @@ class SearchResult(BaseModel):
 
 
 # ----------------------------- API requests -----------------------------
+class TopicCreate(BaseModel):
+    """Request body for creating a topic. Server generates id/timestamps."""
+
+    name: str = Field(min_length=1, max_length=200)
+    description: Optional[str] = Field(default=None, max_length=2000)
+
+
+class TopicUpdate(BaseModel):
+    """Request body for updating a topic's metadata."""
+
+    description: Optional[str] = Field(default=None, max_length=2000)
+
+
 class AskRequest(BaseModel):
-    question: str
-    max_sources: Optional[int] = None
+    question: str = Field(min_length=1, max_length=4000)
+    max_sources: Optional[int] = Field(default=None, ge=1, le=20)
 
 
 class NoteCreate(BaseModel):
-    title: str
-    body: str
-    tags: List[str] = Field(default_factory=list)
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=20000)
+    tags: List[str] = Field(default_factory=list, max_length=50)
 
 
 class NoteUpdate(BaseModel):
-    title: Optional[str] = None
-    body: Optional[str] = None
-    tags: Optional[List[str]] = None
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    body: Optional[str] = Field(default=None, min_length=1, max_length=20000)
+    tags: Optional[List[str]] = Field(default=None, max_length=50)
 
 
 # ----------------------------- API responses -----------------------------
