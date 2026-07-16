@@ -54,7 +54,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install
 cp .env.example .env        # add OPENAI_API_KEY (and optional search keys)
-pytest                      # strict TDD suite (34 tests)
+pytest                      # strict TDD suite (62 tests)
 ./run.sh                    # starts API :8000 + UI :8501
 # or separately:
 uvicorn ai_tutor.app.main:app --reload --port 8000
@@ -83,16 +83,22 @@ A public instance runs with our OpenAI key (env-injected, never in repo). It is 
 | DELETE | `/api/notes/{id}` | Delete note |
 | GET | `/api/topics/{id}/revision` | Revision summary (cached) |
 
-## Quality gates
+## Security notes (hosted demo)
 
-- **Tests:** `pytest` — 34 tests (unit + integration), strict TDD.
-- **Lint/format:** `ruff` (lint + format).
-- **Types:** `mypy --strict`.
-- **Hooks:** pre-commit runs ruff + mypy on every commit.
+- **API key gate:** when `API_KEY` is set in the environment, every `/api/*` route requires the header `X-API-Key: <API_KEY>`. `/health` stays public. This prevents anonymous reads/writes/deletes on the shared demo.
+- **CORS:** restricted to `ALLOWED_ORIGIN` (defaults to open only if unset — set it for the demo).
+- **Rate limiting:** per-IP throttle protects the shared OpenAI key.
+- **Safe search input:** note-search text is sanitized/escaped before FTS5 `MATCH`; invalid syntax returns `422`, never a 500.
+- **Graceful degradation:** NCBI E-utilities need no key; missing Google/Bing keys are skipped automatically.
 
-```bash
-pytest && ruff check ai_tutor tests && mypy ai_tutor
-```
+## Known limitations / prior review fixes
+
+A GPT-5.6 review flagged five issues; all are fixed with regression tests:
+1. No auth / open CORS → API-key gate + restricted CORS.
+2. `top_k` collapsed equal scores → stable heap key `(score, index)`.
+3. `create_app` ignored configured `db_path` → explicit `db_path` threaded through connection + repositories.
+4. Malformed FTS query → 500 → safe query builder + `422`.
+5. Failed revision-LLM future cached indefinitely → cache stores results; failures evicted so retries succeed.
 
 ## License
 
