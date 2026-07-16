@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
-from functools import lru_cache
-from typing import Optional
+from typing import Dict, Optional, Tuple
 
 from ai_tutor.app.config import Settings
 from ai_tutor.app.db.repositories import NoteRepository
@@ -30,8 +28,25 @@ class RevisionService:
         self._settings = settings or Settings()
         self._llm = llm or LLMClient(self._settings)
         self._notes = notes or NoteRepository(db_path=settings.db_path if settings else None)
-        # LRU cache keyed by (topic_id, notes_hash); bounded to limit memory.
-        self._cache = lru_cache(maxsize=128)(self._generate_sync)
+        # Manual LRU-ish cache (bounded dict) keyed by (topic_id, notes_hash).
+        # Stores the generated (summary, key_points) RESULT (not a coroutine),
+        # so a cached entry is reusable across requests. Failed generations are
+        # never stored, so a later request can retry.
+        self._cache: Dict[Tuple[str, str], Tuple[str, list[str]]] = {}
+        self._cache_order: list[Tuple[str, str]] = []
+        self._cache_max = 128
+
+    def _cache_get(self, key: Tuple[str, str]) -> Optional[Tuple[str, list[str]]]:
+        return self._cache.get(key)
+
+    def _cache_put(self, key: Tuple[str, str], value: Tuple[str, list[str]]) -> None:
+        if key in self._cache:
+            self._cache_order.remove(key)
+        self._cache[key] = value
+        self._cache_order.append(key)
+        while len(self._cache_order) > self._cache_max:
+            old = self._cache_order.pop(0)
+            self._cache.pop(old, None)
 
     def _notes_hash(self, topic_id: str) -> str:
         notes = self._notes.list_by_topic(topic_id)
@@ -45,16 +60,25 @@ class RevisionService:
                 summary="No notes yet for this topic.", key_points=[], note_count=0
             )
         digest = self._notes_hash(topic_id)
-        summary, key_points = await self._cache(topic_id, digest)
+        key = (topic_id, digest)
+        cached = self._cache_get(key)
+        if cached is not None:
+            summary, key_points = cached
+            return RevisionResponse(summary=summary, key_points=key_points, note_count=count)
+        try:
+            summary, key_points = await self._generate(topic_id, digest)
+        except Exception:
+            # Do NOT cache failures; let the next request retry.
+            raise
+        self._cache_put(key, (summary, key_points))
         return RevisionResponse(summary=summary, key_points=key_points, note_count=count)
 
     def invalidate(self, topic_id: str) -> None:
         """Drop any cached summary for a topic (call after note writes)."""
-        self._cache.cache_clear()
-
-    def _generate_sync(self, topic_id: str, digest: str) -> asyncio.Future[tuple[str, list[str]]]:
-        """Cached coroutine factory; each call returns a fresh awaitable."""
-        return asyncio.ensure_future(self._generate(topic_id, digest))
+        for k in list(self._cache.keys()):
+            if k[0] == topic_id:
+                self._cache.pop(k, None)
+                self._cache_order.remove(k)
 
     async def _generate(self, topic_id: str, digest: str) -> tuple[str, list[str]]:
         notes = self._notes.list_by_topic(topic_id)
