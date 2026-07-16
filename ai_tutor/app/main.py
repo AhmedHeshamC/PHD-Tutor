@@ -14,6 +14,7 @@ from sse_starlette.sse import EventSourceResponse
 from ai_tutor.app.config import Settings, get_settings
 from ai_tutor.app.db.connection import init_db
 from ai_tutor.app.db.repositories import NoteRepository, TopicRepository
+from ai_tutor.app.db.search_util import is_safe_fts
 from ai_tutor.app.schemas import (
     AskRequest,
     AskResponse,
@@ -123,6 +124,8 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     def list_notes(topic_id: str, q: Optional[str] = None) -> list[dict[str, object]]:
         if not topics.get(topic_id):
             raise HTTPException(status_code=404, detail="Topic not found")
+        if q is not None and not is_safe_fts(q):
+            raise HTTPException(status_code=422, detail="Invalid search query syntax.")
         result = notes.search(topic_id, q) if q else notes.list_by_topic(topic_id)
         return [n.model_dump() for n in result]
 

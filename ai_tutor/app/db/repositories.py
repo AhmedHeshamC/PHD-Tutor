@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import TYPE_CHECKING
 
 from ai_tutor.app.db.connection import connection
+from ai_tutor.app.db.search_util import build_fts_query, is_safe_fts
 from ai_tutor.app.schemas import Note, Topic
 
 if TYPE_CHECKING:
@@ -142,8 +143,22 @@ class NoteRepository:
         return [_row_to_note(r) for r in rows]
 
     def search(self, topic_id: str, query: str, limit: int = 20) -> list[Note]:
-        """Full-text search within a topic using FTS5."""
+        """Full-text search within a topic using FTS5.
+
+        Malformed user input is sanitized: if the raw query is unsafe for FTS5,
+        it is reduced to its individual quoted tokens (or returns empty) instead
+        of raising sqlite3.OperationalError.
+        """
+        fts = build_fts_query(query) if is_safe_fts(query) else ""
         with connection(self._db_path) as conn:
+            if not fts:
+                # Fallback: match each token independently; if none valid, no rows.
+                tokens = [t for t in query.split() if t]
+                if not tokens:
+                    return []
+                fts = " OR ".join(
+                    f'"{t.replace(chr(34), chr(34) * 2)}"' for t in tokens
+                )
             rows = conn.execute(
                 """
                 SELECT n.* FROM notes n
@@ -152,7 +167,7 @@ class NoteRepository:
                 ORDER BY rank
                 LIMIT ?
                 """,
-                (topic_id, query, limit),
+                (topic_id, fts, limit),
             ).fetchall()
         return [_row_to_note(r) for r in rows]
 
