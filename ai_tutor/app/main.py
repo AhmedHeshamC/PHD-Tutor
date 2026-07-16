@@ -47,6 +47,7 @@ def _rate_limit(request: Request, settings: Settings) -> None:
 
 def create_app(settings: Optional[Settings] = None) -> FastAPI:
     settings = settings or get_settings()
+    settings.validate_secure_defaults()
     init_db(settings.db_path)
 
     topics = TopicRepository(db_path=settings.db_path)

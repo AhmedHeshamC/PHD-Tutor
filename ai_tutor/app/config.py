@@ -38,6 +38,22 @@ class Settings(BaseSettings):
     def auth_enabled(self) -> bool:
         return bool(self.api_key)
 
+    def validate_secure_defaults(self) -> None:
+        """Fail fast on an insecure production configuration.
+
+        If API-key auth is enabled, CORS must be locked to a specific origin.
+        Leaving ALLOWED_ORIGIN empty while auth is on yields CORS '*' plus a
+        required key, which is contradictory/unsafe; we refuse to start.
+        """
+        if self.auth_enabled and not self.allowed_origin:
+            raise ValueError(
+                "Insecure config: API_KEY is set but ALLOWED_ORIGIN is empty. "
+                "Set ALLOWED_ORIGIN to your demo origin (CORS is otherwise '*')."
+            )
+
+    def model_post_init(self, __context: object) -> None:
+        self.validate_secure_defaults()
+
     @property
     def has_openai(self) -> bool:
         return bool(self.openai_api_key)
