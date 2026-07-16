@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 from typing import Dict, Optional, Tuple
 
@@ -35,6 +36,9 @@ class RevisionService:
         self._cache: Dict[Tuple[str, str], Tuple[str, list[str]]] = {}
         self._cache_order: list[Tuple[str, str]] = []
         self._cache_max = 128
+        # In-flight tasks keyed by (topic_id, notes_hash) to coalesce concurrent
+        # first requests (avoid N simultaneous LLM calls on a shared key).
+        self._inflight: Dict[Tuple[str, str], asyncio.Task[Tuple[str, list[str]]]] = {}
 
     def _cache_get(self, key: Tuple[str, str]) -> Optional[Tuple[str, list[str]]]:
         return self._cache.get(key)
@@ -65,11 +69,18 @@ class RevisionService:
         if cached is not None:
             summary, key_points = cached
             return RevisionResponse(summary=summary, key_points=key_points, note_count=count)
+        # Coalesce concurrent first requests: reuse an in-flight task if present.
+        inflight = self._inflight.get(key)
+        if inflight is None or inflight.done():
+            inflight = asyncio.ensure_future(self._generate(topic_id, digest))
+            self._inflight[key] = inflight
         try:
-            summary, key_points = await self._generate(topic_id, digest)
+            summary, key_points = await inflight
         except Exception:
-            # Do NOT cache failures; let the next request retry.
+            # Evict the failed in-flight task so a later request retries.
+            self._inflight.pop(key, None)
             raise
+        self._inflight.pop(key, None)
         self._cache_put(key, (summary, key_points))
         return RevisionResponse(summary=summary, key_points=key_points, note_count=count)
 
