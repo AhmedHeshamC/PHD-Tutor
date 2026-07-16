@@ -104,7 +104,8 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         return topic
 
     @app.delete("/api/topics/{topic_id}", status_code=204)
-    def delete_topic(topic_id: str) -> Response:
+    def delete_topic(topic_id: str, request: Request) -> Response:
+        _rate_limit(request, settings)
         if not topics.delete(topic_id):
             raise HTTPException(status_code=404, detail="Topic not found")
         return Response(status_code=204)
@@ -158,7 +159,8 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
         return note.model_dump()
 
     @app.delete("/api/notes/{note_id}", status_code=204)
-    def delete_note(note_id: str) -> Response:
+    def delete_note(note_id: str, request: Request) -> Response:
+        _rate_limit(request, settings)
         note = notes.get(note_id)
         if not note:
             raise HTTPException(status_code=404, detail="Note not found")
