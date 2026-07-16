@@ -156,9 +156,7 @@ class NoteRepository:
                 tokens = [t for t in query.split() if t]
                 if not tokens:
                     return []
-                fts = " OR ".join(
-                    f'"{t.replace(chr(34), chr(34) * 2)}"' for t in tokens
-                )
+                fts = " OR ".join(f'"{t.replace(chr(34), chr(34) * 2)}"' for t in tokens)
             rows = conn.execute(
                 """
                 SELECT n.* FROM notes n

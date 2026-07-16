@@ -1,4 +1,5 @@
 """Regression tests for DB-path isolation (GPT-5.6 review Finding 3)."""
+
 from __future__ import annotations
 
 import os

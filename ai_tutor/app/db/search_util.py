@@ -1,4 +1,5 @@
 """Safe FTS5 query construction (GPT-5.6 review Finding 4)."""
+
 from __future__ import annotations
 
 import re

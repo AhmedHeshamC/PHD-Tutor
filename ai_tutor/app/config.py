@@ -30,6 +30,14 @@ class Settings(BaseSettings):
     # Database
     db_path: str = "ai_tutor.db"
 
+    # API authorization (hosted demo). If set, all /api routes require X-API-Key.
+    api_key: str = ""
+    allowed_origin: str = ""
+
+    @property
+    def auth_enabled(self) -> bool:
+        return bool(self.api_key)
+
     @property
     def has_openai(self) -> bool:
         return bool(self.openai_api_key)

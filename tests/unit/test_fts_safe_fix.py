@@ -1,4 +1,5 @@
 """Regression tests for safe FTS5 query building (GPT-5.6 review Finding 4)."""
+
 from __future__ import annotations
 
 import pytest
@@ -24,12 +25,12 @@ def test_safe_queries_accepted(raw: str) -> None:
 @pytest.mark.parametrize(
     "raw",
     [
-        '"',           # unterminated quote
-        "AND",         # bare boolean operator
+        '"',  # unterminated quote
+        "AND",  # bare boolean operator
         "NOT",
         "OR",
-        "term AND",    # dangling operator
-        "()",          # empty parens
+        "term AND",  # dangling operator
+        "()",  # empty parens
         "term OR",
     ],
 )

@@ -1,4 +1,5 @@
 """SQLite connection management (WAL mode, thread-safe, FTS5)."""
+
 from __future__ import annotations
 
 import sqlite3

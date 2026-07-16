@@ -53,12 +53,30 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     revision = RevisionService(settings=settings, notes=notes)
 
     app = FastAPI(title="AI-Tutor", version="1.0.0")
+    # Restrict CORS to the configured demo origin (or open only if unset).
+    allow_origins = [settings.allowed_origin] if settings.allowed_origin else ["*"]
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_origins=allow_origins,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["X-API-Key", "Content-Type"],
     )
+
+    # Apply API-key auth to every /api route (health stays public).
+    if settings.auth_enabled:
+
+        @app.middleware("http")
+        async def _auth(request: Request, call_next):  # type: ignore[no-untyped-def]
+            if (
+                request.url.path.startswith("/api/")
+                and request.headers.get("X-API-Key") != settings.api_key
+            ):
+                from fastapi.responses import JSONResponse
+
+                return JSONResponse(
+                    status_code=401, content={"detail": "Invalid or missing API key."}
+                )
+            return await call_next(request)
 
     @app.get("/health")
     def health() -> dict[str, object]:

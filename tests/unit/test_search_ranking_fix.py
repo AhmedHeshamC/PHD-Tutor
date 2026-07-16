@@ -1,4 +1,5 @@
 """Regression tests for search ranking fixes (GPT-5.6 review findings)."""
+
 from __future__ import annotations
 
 from ai_tutor.app.schemas import SearchResult

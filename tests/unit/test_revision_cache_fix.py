@@ -1,4 +1,5 @@
 """Regression tests for revision cache failure handling (GPT-5.6 review Finding 5)."""
+
 from __future__ import annotations
 
 import asyncio
