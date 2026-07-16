@@ -51,20 +51,25 @@ def dedupe(results: List[SearchResult]) -> List[SearchResult]:
 
 
 def top_k(results: List[SearchResult], k: int) -> List[SearchResult]:
-    """Select the top-k results by score using a min-heap (O(n log k))."""
+    """Select the top-k results by score using a stable min-heap (O(n log k)).
+
+    Uses (score, index) as the heap key so equal scores never collide; ties are
+    broken deterministically by original order.
+    """
     import heapq
 
     if k <= 0 or not results:
         return []
-    heap: List[float] = []
-    chosen: dict[float, SearchResult] = {}
-    for r in results:
+    heap: List[tuple[float, int]] = []
+    chosen: dict[int, SearchResult] = {}
+    for idx, r in enumerate(results):
+        key = (r.score, idx)
         if len(heap) < k:
-            heapq.heappush(heap, r.score)
-            chosen.setdefault(r.score, r)
-        elif r.score > heap[0]:
-            smallest = heapq.heapreplace(heap, r.score)
-            chosen.pop(smallest, None)
-            chosen.setdefault(r.score, r)
+            heapq.heappush(heap, key)
+            chosen[idx] = r
+        elif key > heap[0]:
+            smallest = heapq.heapreplace(heap, key)
+            chosen.pop(smallest[1], None)
+            chosen[idx] = r
     ordered = sorted(chosen.values(), key=lambda x: x.score, reverse=True)
     return ordered
