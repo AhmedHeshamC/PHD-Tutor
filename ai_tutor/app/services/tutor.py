@@ -32,8 +32,8 @@ class TutorService:
         self._settings = settings or Settings()
         self._search = search or SearchOrchestrator(self._settings)
         self._llm = llm or LLMClient(self._settings)
-        self._topics = topics or TopicRepository()
-        self._notes = notes or NoteRepository()
+        self._topics = topics or TopicRepository(db_path=settings.db_path if settings else None)
+        self._notes = notes or NoteRepository(db_path=settings.db_path if settings else None)
 
     async def ask(
         self,

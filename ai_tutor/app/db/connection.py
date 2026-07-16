@@ -1,17 +1,27 @@
 """SQLite connection management (WAL mode, thread-safe, FTS5)."""
-
 from __future__ import annotations
 
 import sqlite3
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Iterator, Optional
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 from ai_tutor.app import config
+
+
+def sqlite3_connect(db_path: str) -> sqlite3.Connection:
+    """Open a fresh, configured SQLite connection for the given path."""
+    conn: sqlite3.Connection = sqlite3.connect(db_path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA foreign_keys=ON;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    return conn
+
 
 _SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -43,25 +53,23 @@ CREATE VIRTUAL TABLE IF NOT EXISTS notes_fts USING fts5(
 );
 """
 
-_lock = threading.Lock()
-_local = threading.local()
+_LOCK = threading.Lock()
+# Per-path thread-local connections so each configured DB is isolated.
+_local: threading.local = threading.local()
 
 
-def _rowid_for(conn: sqlite3.Connection, note_id: str) -> int:
-    cur = conn.execute("SELECT rowid FROM notes WHERE id = ?", (note_id,))
-    row = cur.fetchone()
-    return int(row[0]) if row else 0
+def _resolve_path(db_path: Optional[str]) -> str:
+    return db_path or config.get_settings().db_path
 
 
-def init_db(db_path: str | None = None) -> None:
+def init_db(db_path: Optional[str] = None) -> None:
     """Create tables / FTS index if they do not exist (idempotent)."""
-    path = db_path or config.get_settings().db_path
+    path = _resolve_path(db_path)
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with _lock:
-        conn = sqlite3.connect(path)
+    with _LOCK:
+        conn = sqlite3_connect(path)
         try:
             conn.executescript(_SCHEMA)
-            # Keep FTS in sync via triggers.
             conn.executescript(
                 """
                 CREATE TRIGGER IF NOT EXISTS notes_ai AFTER INSERT ON notes BEGIN
@@ -85,22 +93,24 @@ def init_db(db_path: str | None = None) -> None:
             conn.close()
 
 
-def get_connection() -> sqlite3.Connection:
-    """Return a thread-local connection (created once per thread)."""
-    if getattr(_local, "conn", None) is None:
-        path = config.get_settings().db_path
-        conn: sqlite3.Connection = sqlite3.connect(path, check_same_thread=False)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA foreign_keys=ON;")
-        _local.conn = conn
-    return _local.conn  # type: ignore[no-any-return]
+def get_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
+    """Return a thread-local connection for the given path (created once per path/thread)."""
+    path = _resolve_path(db_path)
+    store = getattr(_local, "conns", None)
+    if store is None:
+        store = {}
+        _local.conns = store  # type: ignore[attr-defined]
+    conn = store.get(path)
+    if conn is None:
+        conn = sqlite3_connect(path)
+        store[path] = conn
+    return conn
 
 
 @contextmanager
-def connection() -> Iterator[sqlite3.Connection]:
-    """Context manager yielding a connection; commits on success, rolls back on error."""
-    conn = get_connection()
+def connection(db_path: Optional[str] = None) -> Iterator[sqlite3.Connection]:
+    """Yield a connection for the given path; commit on success, rollback on error."""
+    conn = get_connection(db_path)
     try:
         yield conn
         conn.commit()

@@ -6,7 +6,9 @@ from ai_tutor.app.search.base import top_k
 
 
 def _r(title: str, score: float, source: str = "g") -> SearchResult:
-    return SearchResult(title=title, url=f"https://e.com/{title}", snippet="", source=source, score=score)
+    return SearchResult(
+        title=title, url=f"https://e.com/{title}", snippet="", source=source, score=score
+    )
 
 
 def test_top_k_keeps_all_equal_scores() -> None:

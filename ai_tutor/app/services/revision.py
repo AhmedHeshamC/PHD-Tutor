@@ -29,7 +29,7 @@ class RevisionService:
     ) -> None:
         self._settings = settings or Settings()
         self._llm = llm or LLMClient(self._settings)
-        self._notes = notes or NoteRepository()
+        self._notes = notes or NoteRepository(db_path=settings.db_path if settings else None)
         # LRU cache keyed by (topic_id, notes_hash); bounded to limit memory.
         self._cache = lru_cache(maxsize=128)(self._generate_sync)
 

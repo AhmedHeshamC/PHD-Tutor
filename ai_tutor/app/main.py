@@ -46,8 +46,8 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
     settings = settings or get_settings()
     init_db(settings.db_path)
 
-    topics = TopicRepository()
-    notes = NoteRepository()
+    topics = TopicRepository(db_path=settings.db_path)
+    notes = NoteRepository(db_path=settings.db_path)
     tutor = TutorService(settings=settings, topics=topics, notes=notes)
     revision = RevisionService(settings=settings, notes=notes)
 

@@ -51,11 +51,14 @@ def _row_to_note(row: sqlite3.Row) -> Note:
 class TopicRepository:
     """CRUD for topics."""
 
+    def __init__(self, db_path: str | None = None) -> None:
+        self._db_path = db_path
+
     def create(self, name: str, description: str | None = None) -> Topic:
         topic_id = uuid.uuid4().hex
         now = _utcnow()
         epoch = _to_epoch(now)
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             conn.execute(
                 "INSERT INTO topics(id, name, description, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?)",
@@ -70,27 +73,27 @@ class TopicRepository:
         )
 
     def get(self, topic_id: str) -> Topic | None:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             row = conn.execute("SELECT * FROM topics WHERE id = ?", (topic_id,)).fetchone()
         return _row_to_topic(row) if row else None
 
     def get_by_name(self, name: str) -> Topic | None:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             row = conn.execute("SELECT * FROM topics WHERE name = ?", (name,)).fetchone()
         return _row_to_topic(row) if row else None
 
     def list(self) -> list[Topic]:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             rows = conn.execute("SELECT * FROM topics ORDER BY updated_at DESC").fetchall()
         return [_row_to_topic(r) for r in rows]
 
     def delete(self, topic_id: str) -> bool:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             cur = conn.execute("DELETE FROM topics WHERE id = ?", (topic_id,))
             return cur.rowcount > 0
 
     def touch(self, topic_id: str) -> None:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             conn.execute(
                 "UPDATE topics SET updated_at = ? WHERE id = ?",
                 (_to_epoch(_utcnow()), topic_id),
@@ -101,12 +104,15 @@ class TopicRepository:
 class NoteRepository:
     """CRUD + full-text search for notes (per topic)."""
 
+    def __init__(self, db_path: str | None = None) -> None:
+        self._db_path = db_path
+
     def create(self, topic_id: str, title: str, body: str, tags: list[str] | None = None) -> Note:
         note_id = uuid.uuid4().hex
         now = _utcnow()
         epoch = _to_epoch(now)
         tag_str = ",".join(tags or [])
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             conn.execute(
                 "INSERT INTO notes(id, topic_id, title, body, tags, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -123,12 +129,12 @@ class NoteRepository:
         )
 
     def get(self, note_id: str) -> Note | None:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             row = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
         return _row_to_note(row) if row else None
 
     def list_by_topic(self, topic_id: str) -> list[Note]:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             rows = conn.execute(
                 "SELECT * FROM notes WHERE topic_id = ? ORDER BY updated_at DESC",
                 (topic_id,),
@@ -137,7 +143,7 @@ class NoteRepository:
 
     def search(self, topic_id: str, query: str, limit: int = 20) -> list[Note]:
         """Full-text search within a topic using FTS5."""
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             rows = conn.execute(
                 """
                 SELECT n.* FROM notes n
@@ -157,7 +163,7 @@ class NoteRepository:
         body: str | None = None,
         tags: list[str] | None = None,
     ) -> Note | None:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             existing = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
             if not existing:
                 return None
@@ -171,12 +177,12 @@ class NoteRepository:
         return self.get(note_id)
 
     def delete(self, note_id: str) -> bool:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             cur = conn.execute("DELETE FROM notes WHERE id = ?", (note_id,))
             return cur.rowcount > 0
 
     def count_by_topic(self, topic_id: str) -> int:
-        with connection() as conn:
+        with connection(self._db_path) as conn:
             row = conn.execute(
                 "SELECT COUNT(*) AS c FROM notes WHERE topic_id = ?", (topic_id,)
             ).fetchone()
