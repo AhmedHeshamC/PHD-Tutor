@@ -15,8 +15,9 @@ from ai_tutor.app.main import create_app
 def client(monkeypatch: pytest.MonkeyPatch, tmp_path) -> TestClient:
     db = str(tmp_path / "auth.db")
     # Enable auth with a known demo key.
-    settings = Settings(openai_api_key="x", db_path=db, api_key="DEMOKEY",
-                        allowed_origin="http://localhost:8501")
+    settings = Settings(
+        openai_api_key="x", db_path=db, api_key="DEMOKEY", allowed_origin="http://localhost:8501"
+    )
     monkeypatch.setattr("ai_tutor.app.config.get_settings", lambda: settings)
     connection._local.conn = None  # type: ignore[attr-defined]
     init_db(db)

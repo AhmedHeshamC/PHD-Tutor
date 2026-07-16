@@ -74,9 +74,10 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             # it and browsers send no X-API-Key on preflight.
             if request.method == "OPTIONS":
                 return await call_next(request)
-            if request.url.path.startswith("/api/") and request.headers.get(
-                "X-API-Key"
-            ) != settings.api_key:
+            if (
+                request.url.path.startswith("/api/")
+                and request.headers.get("X-API-Key") != settings.api_key
+            ):
                 from fastapi.responses import JSONResponse
 
                 return JSONResponse(

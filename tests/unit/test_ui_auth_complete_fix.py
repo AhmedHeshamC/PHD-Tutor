@@ -1,4 +1,5 @@
 """Regression tests for complete UI auth coverage (GPT-5.6 review round 3, Finding 1)."""
+
 from __future__ import annotations
 
 from unittest import mock

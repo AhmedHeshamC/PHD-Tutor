@@ -65,7 +65,7 @@ Then:
 ```bash
 pre-commit install
 cp .env.example .env        # add OPENAI_API_KEY (and optional search keys)
-pytest                      # strict TDD suite (76 tests)
+pytest                      # strict TDD suite (89 tests)
 ./run.sh                    # starts API :8000 + UI :8501
 ```
 
@@ -115,6 +115,13 @@ A second GPT-5.6 review flagged five more issues; all fixed with regression test
 3. Revision cache didn't coalesce concurrent requests → in-flight task dedupe (1 LLM call); failed tasks evicted.
 4. Rate limiting incomplete → DELETE routes now limited; process-local limitation documented.
 5. Streaming endpoint omitted sources → `/ask/stream` emits a `sources` SSE event before tokens.
+
+A third GPT-5.6 review flagged five more issues; all fixed with regression tests:
+1. UI auth incomplete → `X-API-Key` now sent on list/update/delete notes and revision (not just topics/ask/create).
+2. CORS preflight blocked by auth → auth middleware skips `OPTIONS` preflight.
+3. Streaming searched twice → `ask_stream_with_sources` searches once; displayed sources match citations.
+4. Not reproducible offline → committed pinned `requirements.lock.txt` + `requirements-dev.lock.txt`, `Makefile`, `run.sh` uses lockfile.
+5. Insecure defaults → `API_KEY` without `ALLOWED_ORIGIN` fails fast on startup (secure-by-default).
 
 ## License
 

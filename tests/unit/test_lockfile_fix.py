@@ -1,4 +1,5 @@
 """Regression test for reproducible/offline install (GPT-5.6 review round 3, Finding 4)."""
+
 from __future__ import annotations
 
 from pathlib import Path

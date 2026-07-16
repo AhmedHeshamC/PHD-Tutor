@@ -1,4 +1,5 @@
 """Regression tests for secure defaults (GPT-5.6 review round 3, Finding 5)."""
+
 from __future__ import annotations
 
 import pytest

@@ -1,4 +1,5 @@
 """Regression tests for single-search streaming (GPT-5.6 review round 3, Finding 3)."""
+
 from __future__ import annotations
 
 import asyncio
