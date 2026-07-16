@@ -69,10 +69,13 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
 
         @app.middleware("http")
         async def _auth(request: Request, call_next):  # type: ignore[no-untyped-def]
-            if (
-                request.url.path.startswith("/api/")
-                and request.headers.get("X-API-Key") != settings.api_key
-            ):
+            # Allow CORS preflight (OPTIONS) through; the CORS middleware handles
+            # it and browsers send no X-API-Key on preflight.
+            if request.method == "OPTIONS":
+                return await call_next(request)
+            if request.url.path.startswith("/api/") and request.headers.get(
+                "X-API-Key"
+            ) != settings.api_key:
                 from fastapi.responses import JSONResponse
 
                 return JSONResponse(
