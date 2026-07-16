@@ -1,4 +1,5 @@
 """Google Custom Search provider (Strategy)."""
+
 from __future__ import annotations
 
 from typing import List
@@ -30,9 +31,7 @@ class GoogleProvider(SearchProvider):
             "num": str(min(max_results, 10)),
         }
         async with httpx.AsyncClient(timeout=timeout_s) as client:
-            resp = await client.get(
-                "https://www.googleapis.com/customsearch/v1", params=params
-            )
+            resp = await client.get("https://www.googleapis.com/customsearch/v1", params=params)
             resp.raise_for_status()
             data = resp.json()
         items = data.get("items", [])

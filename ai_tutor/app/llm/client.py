@@ -1,4 +1,5 @@
 """OpenAI GPT-5.6 client wrapper (streaming + non-streaming)."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, AsyncIterator, List, Optional

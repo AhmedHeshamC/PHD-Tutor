@@ -1,4 +1,5 @@
 """TDD unit tests for tutor + revision services (mocked LLM/search)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -69,8 +70,11 @@ def test_tutor_ask_no_sources(temp_db: str) -> None:
     settings = Settings(openai_api_key="x", db_path=temp_db)
     topics = TopicRepository()
     tutor = TutorService(
-        settings=settings, search=_FakeSearch(results=[]), llm=_FakeLLM("No web. [knowledge]"),
-        topics=topics, notes=NoteRepository(),
+        settings=settings,
+        search=_FakeSearch(results=[]),
+        llm=_FakeLLM("No web. [knowledge]"),
+        topics=topics,
+        notes=NoteRepository(),
     )
     topic = topics.create("X", None)
     resp = asyncio.run(tutor.ask(topic.id, "q"))

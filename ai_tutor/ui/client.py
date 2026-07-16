@@ -1,4 +1,5 @@
 """Thin synchronous HTTP client for the AI-Tutor API."""
+
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, cast
@@ -61,9 +62,7 @@ class ApiClient:
 
     def list_notes(self, topic_id: str, q: Optional[str] = None) -> List[Dict[str, Any]]:
         params = {"q": q} if q else {}
-        r = requests.get(
-            f"{self._base}/api/topics/{topic_id}/notes", params=params, timeout=10
-        )
+        r = requests.get(f"{self._base}/api/topics/{topic_id}/notes", params=params, timeout=10)
         r.raise_for_status()
         return cast(List[Dict[str, Any]], r.json())
 

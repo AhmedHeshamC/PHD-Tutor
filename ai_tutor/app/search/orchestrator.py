@@ -1,4 +1,5 @@
 """Search orchestrator: concurrent fan-out across providers + ranking."""
+
 from __future__ import annotations
 
 import asyncio

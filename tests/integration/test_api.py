@@ -1,4 +1,5 @@
 """Integration tests for the FastAPI app (mocked LLM + search)."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -26,9 +27,11 @@ class _FakeLLM:
 
 class _FakeSearch:
     def __init__(self, results=None) -> None:
-        self._results = results if results is not None else [
-            SearchResult(title="Src", url="https://e.com/1", snippet="snip", source="google")
-        ]
+        self._results = (
+            results
+            if results is not None
+            else [SearchResult(title="Src", url="https://e.com/1", snippet="snip", source="google")]
+        )
 
     async def search(self, query, max_results=None, timeout_s=None) -> list[SearchResult]:
         return self._results

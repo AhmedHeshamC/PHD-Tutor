@@ -1,4 +1,5 @@
 """Revision service: condensed topic summary with LRU caching."""
+
 from __future__ import annotations
 
 import asyncio

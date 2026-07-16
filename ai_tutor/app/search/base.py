@@ -1,4 +1,5 @@
 """Search provider Strategy interface and shared ranking utilities."""
+
 from __future__ import annotations
 
 from abc import ABC, abstractmethod

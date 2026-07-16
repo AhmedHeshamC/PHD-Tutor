@@ -1,4 +1,5 @@
 """Unit tests for configuration."""
+
 from __future__ import annotations
 
 from ai_tutor.app.config import Settings

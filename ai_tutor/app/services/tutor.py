@@ -1,4 +1,5 @@
 """Tutor use-case service: web-grounded Q&A (Facade over search + LLM)."""
+
 from __future__ import annotations
 
 from typing import AsyncIterator, List, Optional

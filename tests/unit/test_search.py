@@ -1,4 +1,5 @@
 """TDD unit tests for search ranking utilities and orchestrator."""
+
 from __future__ import annotations
 
 import asyncio

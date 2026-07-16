@@ -1,4 +1,5 @@
 """Streamlit frontend for AI-Tutor."""
+
 from __future__ import annotations
 
 import os
@@ -27,7 +28,9 @@ def _topic_selector(client: ApiClient) -> str | None:
     return cast(Optional[str], by_name[choice])
 
 
-def tab_ask(client: ApiClient, topic_id: str) -> None:
+def tab_ask(client: ApiClient, topic_id: str | None) -> None:
+    if not topic_id:
+        return
     st.header("Ask (web-grounded)")
     q = st.text_area("Your question", height=80)
     max_sources = st.slider("Max sources", 1, 10, 6)
@@ -43,7 +46,9 @@ def tab_ask(client: ApiClient, topic_id: str) -> None:
             st.caption("No web sources used (answered from model knowledge).")
 
 
-def tab_notes(client: ApiClient, topic_id: str) -> None:
+def tab_notes(client: ApiClient, topic_id: str | None) -> None:
+    if not topic_id:
+        return
     st.header("Notes")
     with st.form("new_note", clear_on_submit=True):
         title = st.text_input("Title")
@@ -75,7 +80,9 @@ def tab_notes(client: ApiClient, topic_id: str) -> None:
                     st.rerun()
 
 
-def tab_revise(client: ApiClient, topic_id: str) -> None:
+def tab_revise(client: ApiClient, topic_id: str | None) -> None:
+    if not topic_id:
+        return
     st.header("Revision")
     if st.button("Generate revision summary"):
         with st.spinner("Summarizing notes..."):

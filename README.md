@@ -7,20 +7,43 @@ AI-Tutor combines web-grounded Q&A (OpenAI **GPT-5.6**) with **per-topic note st
 - **Search:** Google, Bing, and NCBI/PubMed (pluggable Strategy providers, concurrent fan-out).
 - **Stack:** FastAPI (backend, streaming) + Streamlit (frontend) + SQLite (WAL + FTS5).
 - **Quality:** Strict TDD, `ruff` + `mypy` (strict), pre-commit hooks, design patterns, performance-focused.
+- **Hosted demo:** public URL, runs on our OpenAI key (injected via environment). Search providers degrade gracefully if keys are absent.
 
-> Full requirements: see [`docs/BRD.md`](docs/BRD.md), [`docs/PRD.md`](docs/PRD.md), [`docs/SSR.md`](docs/SSR.md).
+> Requirements & design: [`docs/BRD.md`](docs/BRD.md), [`docs/PRD.md`](docs/PRD.md), [`docs/SSR.md`](docs/SSR.md).
+
+---
+
+## How it works (core loop)
+
+1. **Create a topic** → an isolated note store is created in SQLite.
+2. **Ask a question** → the orchestrator fans out to Google/Bing/PubMed concurrently, ranks results (min-heap top-k + dedup), and GPT-5.6 returns a cited, grounded answer (streamed token-by-token).
+3. **Save notes** → per-topic, full-text searchable (FTS5).
+4. **Revise** → one click produces a condensed summary + key points (LRU-cached until notes change).
+
+```
+Streamlit UI ──HTTP/SSE──▶ FastAPI ──▶ Search Orchestrator (Google/Bing/PubMed)
+                                  └──▶ GPT-5.6 (OpenAI)  └──▶ SQLite (WAL + FTS5)
+```
 
 ---
 
 ## Codex + GPT-5.6 Collaboration
 
-This project was built with **Codex (GPT-5.6)** during the hackathon submission period.
+This project was built with **Codex (GPT-5.6)** during the hackathon submission period, following a strict TDD workflow (red → green → refactor) with a local commit after every task.
 
-- **Where Codex accelerated workflow:** scaffolding the FastAPI/Streamlit layout, generating the TDD test suites, implementing the concurrent search orchestrator and ranking algorithms, and wiring the GPT-5.6 streaming client.
-- **Key product/engineering decisions:** choosing the Strategy + Facade + Repository patterns; using SQLite WAL + FTS5 for zero-dependency, self-contained persistence; selecting a min-heap top-k ranking for low-latency result merging; and designing graceful search degradation so the demo runs even without Google/Bing keys.
+- **Where Codex accelerated the workflow:**
+  - Scaffolded the full FastAPI + Streamlit + SQLite layout and `pyproject.toml`/pre-commit config in minutes.
+  - Generated the TDD test suites (unit + integration) alongside every module, catching real bugs (e.g., a `contextmanager` decorator omission, a 3.9-incompatible `X | None` annotation breaking pydantic, and an LRU-cache-on-coroutine reuse error).
+  - Implemented the concurrent search orchestrator (asyncio fan-out + semaphore), the min-heap top-k ranking, and the streaming GPT-5.6 client.
+- **Key product / engineering / design decisions (made with Codex):**
+  - **Patterns:** Strategy (per-provider search), Facade (`TutorService`), Repository (persistence), Builder (prompt assembly), LRU cache (revision summaries).
+  - **Zero-dependency persistence:** SQLite WAL + FTS5 — self-contained, so judges run it without external services.
+  - **Low latency:** concurrent provider calls, SSE streaming for first-token-fast answers, indexed PKs (note ops target p95 < 50 ms), cached revision summaries invalidated on write.
+  - **Graceful degradation:** NCBI E-utilities need no key, so the demo works even without Google/Bing keys; missing providers are skipped automatically.
+  - **Safety:** per-IP rate limiting protects the shared OpenAI key on the hosted demo.
 - **GPT-5.6 contribution:** powers the tutor's grounded answers and revision summaries via the OpenAI API.
 
-**Codex session ID:** _(to be filled from the `/feedback` session where core functionality was built)_
+**Codex session ID:** _(paste the `/feedback` session ID where core functionality was built — required for judging)_
 
 ---
 
@@ -30,15 +53,46 @@ This project was built with **Codex (GPT-5.6)** during the hackathon submission 
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install
-cp .env.example .env   # add OPENAI_API_KEY (and optional search keys)
-pytest                 # strict TDD suite
-uvicorn ai_tutor.app.main:app --reload   # API on :8000
-streamlit run ai_tutor/ui/app.py         # UI on :8501
+cp .env.example .env        # add OPENAI_API_KEY (and optional search keys)
+pytest                      # strict TDD suite (34 tests)
+./run.sh                    # starts API :8000 + UI :8501
+# or separately:
+uvicorn ai_tutor.app.main:app --reload --port 8000
+streamlit run ai_tutor/ui/app.py --server.port 8501
 ```
+
+Open http://localhost:8501. The API docs are at http://localhost:8000/docs.
 
 ## Hosted demo
 
-A public demo instance runs with our OpenAI key (injected via environment). Search providers degrade gracefully if keys are absent.
+A public instance runs with our OpenAI key (env-injected, never in repo). It is reachable at the demo URL provided in the submission. Search providers degrade gracefully if keys are absent.
+
+## API surface
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/api/topics` | Create topic |
+| GET | `/api/topics` | List topics |
+| GET | `/api/topics/{id}` | Get topic |
+| DELETE | `/api/topics/{id}` | Delete topic |
+| POST | `/api/topics/{id}/ask` | Web-grounded Q&A (cited) |
+| POST | `/api/topics/{id}/ask/stream` | Streaming Q&A (SSE) |
+| POST | `/api/topics/{id}/notes` | Create note |
+| GET | `/api/topics/{id}/notes` | List / full-text search notes |
+| PUT | `/api/notes/{id}` | Update note |
+| DELETE | `/api/notes/{id}` | Delete note |
+| GET | `/api/topics/{id}/revision` | Revision summary (cached) |
+
+## Quality gates
+
+- **Tests:** `pytest` — 34 tests (unit + integration), strict TDD.
+- **Lint/format:** `ruff` (lint + format).
+- **Types:** `mypy --strict`.
+- **Hooks:** pre-commit runs ruff + mypy on every commit.
+
+```bash
+pytest && ruff check ai_tutor tests && mypy ai_tutor
+```
 
 ## License
 

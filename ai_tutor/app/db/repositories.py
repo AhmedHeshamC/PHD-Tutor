@@ -1,4 +1,5 @@
 """Repository pattern for Topics and Notes (SQLite)."""
+
 from __future__ import annotations
 
 import uuid
@@ -61,29 +62,26 @@ class TopicRepository:
                 (topic_id, name, description, epoch, epoch),
             )
         return Topic(
-            id=topic_id, name=name, description=description,
-            created_at=now, updated_at=now,
+            id=topic_id,
+            name=name,
+            description=description,
+            created_at=now,
+            updated_at=now,
         )
 
     def get(self, topic_id: str) -> Topic | None:
         with connection() as conn:
-            row = conn.execute(
-                "SELECT * FROM topics WHERE id = ?", (topic_id,)
-            ).fetchone()
+            row = conn.execute("SELECT * FROM topics WHERE id = ?", (topic_id,)).fetchone()
         return _row_to_topic(row) if row else None
 
     def get_by_name(self, name: str) -> Topic | None:
         with connection() as conn:
-            row = conn.execute(
-                "SELECT * FROM topics WHERE name = ?", (name,)
-            ).fetchone()
+            row = conn.execute("SELECT * FROM topics WHERE name = ?", (name,)).fetchone()
         return _row_to_topic(row) if row else None
 
     def list(self) -> list[Topic]:
         with connection() as conn:
-            rows = conn.execute(
-                "SELECT * FROM topics ORDER BY updated_at DESC"
-            ).fetchall()
+            rows = conn.execute("SELECT * FROM topics ORDER BY updated_at DESC").fetchall()
         return [_row_to_topic(r) for r in rows]
 
     def delete(self, topic_id: str) -> bool:
@@ -103,9 +101,7 @@ class TopicRepository:
 class NoteRepository:
     """CRUD + full-text search for notes (per topic)."""
 
-    def create(
-        self, topic_id: str, title: str, body: str, tags: list[str] | None = None
-    ) -> Note:
+    def create(self, topic_id: str, title: str, body: str, tags: list[str] | None = None) -> Note:
         note_id = uuid.uuid4().hex
         now = _utcnow()
         epoch = _to_epoch(now)
@@ -117,8 +113,13 @@ class NoteRepository:
                 (note_id, topic_id, title, body, tag_str, epoch, epoch),
             )
         return Note(
-            id=note_id, topic_id=topic_id, title=title, body=body,
-            tags=tags or [], created_at=now, updated_at=now,
+            id=note_id,
+            topic_id=topic_id,
+            title=title,
+            body=body,
+            tags=tags or [],
+            created_at=now,
+            updated_at=now,
         )
 
     def get(self, note_id: str) -> Note | None:
@@ -157,9 +158,7 @@ class NoteRepository:
         tags: list[str] | None = None,
     ) -> Note | None:
         with connection() as conn:
-            existing = conn.execute(
-                "SELECT * FROM notes WHERE id = ?", (note_id,)
-            ).fetchone()
+            existing = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
             if not existing:
                 return None
             new_title = title if title is not None else existing["title"]

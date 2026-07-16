@@ -1,4 +1,5 @@
 """Smoke tests for the UI API client (mocked requests)."""
+
 from __future__ import annotations
 
 from unittest import mock

@@ -1,4 +1,5 @@
 """Shared pytest fixtures (TDD)."""
+
 from __future__ import annotations
 
 import contextlib

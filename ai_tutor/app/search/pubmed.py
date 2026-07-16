@@ -1,4 +1,5 @@
 """NCBI PubMed (E-utilities) provider (Strategy, no API key required)."""
+
 from __future__ import annotations
 
 from typing import List
@@ -68,10 +69,7 @@ class PubMedProvider(SearchProvider):
             pmid = pmid_el.text if pmid_el is not None else ""
             title_el = article.find(".//ArticleTitle")
             title = (title_el.text or "") if title_el is not None else ""
-            abstract_parts = [
-                ab.text or ""
-                for ab in article.findall(".//Abstract/AbstractText")
-            ]
+            abstract_parts = [ab.text or "" for ab in article.findall(".//Abstract/AbstractText")]
             snippet = " ".join(p for p in abstract_parts if p).strip()
             if not snippet:
                 snippet = title

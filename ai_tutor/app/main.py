@@ -1,4 +1,5 @@
 """FastAPI application: routers, lifespan, rate limiting, OpenAPI docs."""
+
 from __future__ import annotations
 
 import time
