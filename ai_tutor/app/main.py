@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 from collections import defaultdict
-from typing import AsyncIterator, Optional
+from typing import AsyncIterator, Optional, cast
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -129,11 +129,19 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Topic not found")
 
         async def event_gen() -> AsyncIterator[dict[str, str]]:
-            # Run search up front so we can emit the cited sources before tokens.
-            srcs = await tutor._search.search(req.question, req.max_sources)
-            yield {"event": "sources", "data": json.dumps([s.model_dump() for s in srcs])}
-            async for token in tutor.ask_stream(topic_id, req.question, req.max_sources):
-                yield {"event": "token", "data": token}
+            # Single search: sources + tokens come from one TutorService call,
+            # so the displayed sources match what the model cites (no double search).
+            async for kind, payload in tutor.ask_stream_with_sources(
+                topic_id, req.question, req.max_sources
+            ):
+                if kind == "sources":
+                    srcs = cast(list[dict[str, object]], payload)
+                    yield {
+                        "event": "sources",
+                        "data": json.dumps([dict(s) for s in srcs]),
+                    }
+                else:
+                    yield {"event": "token", "data": str(payload)}
 
         return EventSourceResponse(event_gen())
 

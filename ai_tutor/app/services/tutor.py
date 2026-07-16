@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import AsyncIterator, List, Optional
+from typing import Any, AsyncIterator, List, Optional, Tuple
 
 from ai_tutor.app.config import Settings
 from ai_tutor.app.db.repositories import NoteRepository, TopicRepository
@@ -62,6 +62,25 @@ class TutorService:
         self._topics.touch(topic_id)
         async for token in self._llm.answer_stream(_SYSTEM_PROMPT, prompt, context=context):
             yield token
+
+    async def ask_stream_with_sources(
+        self,
+        topic_id: str,
+        question: str,
+        max_sources: Optional[int] = None,
+    ) -> AsyncIterator[Tuple[str, Any]]:
+        """Search ONCE, emit ('sources', [...]) then ('token', str) events.
+
+        Avoids the double-search of ask_stream()+separate source fetch, and
+        guarantees the displayed sources match what the model cites.
+        """
+        sources = await self._search.search(question, max_results=max_sources)
+        context = self._notes_context(topic_id)
+        prompt = self._build_prompt(question, sources)
+        self._topics.touch(topic_id)
+        yield ("sources", sources)
+        async for token in self._llm.answer_stream(_SYSTEM_PROMPT, prompt, context=context):
+            yield ("token", token)
 
     def _notes_context(self, topic_id: str) -> Optional[str]:
         notes = self._notes.list_by_topic(topic_id)
