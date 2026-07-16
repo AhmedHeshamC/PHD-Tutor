@@ -10,11 +10,13 @@ import streamlit as st
 from ai_tutor.ui.client import ApiClient
 
 API_URL = os.getenv("AI_TUTOR_API", "http://localhost:8000")
+# Demo API key sent as X-API-Key when the backend enforces API_KEY.
+API_KEY = os.getenv("AI_TUTOR_API_KEY", "")
 
 
 @st.cache_resource
 def get_client() -> ApiClient:
-    return ApiClient(API_URL)
+    return ApiClient(API_URL, api_key=API_KEY)
 
 
 def _topic_selector(client: ApiClient) -> str | None:

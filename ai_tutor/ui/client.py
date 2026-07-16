@@ -12,25 +12,34 @@ from ai_tutor.app.config import get_settings
 class ApiClient:
     """Wraps the FastAPI backend for the Streamlit frontend."""
 
-    def __init__(self, base_url: str = "http://localhost:8000") -> None:
+    def __init__(self, base_url: str = "http://localhost:8000", api_key: str = "") -> None:
         self._base = base_url.rstrip("/")
-        self._token = get_settings().openai_api_key  # reserved for future auth
+        # The demo API key (X-API-Key) used to authenticate against the backend.
+        # Falls back to the configured api_key; never the OpenAI key.
+        self._api_key = api_key or get_settings().api_key
+        self._openai_key = get_settings().openai_api_key
+
+    def _headers(self) -> dict[str, str]:
+        if self._api_key:
+            return {"X-API-Key": self._api_key}
+        return {}
 
     def health(self) -> Dict[str, Any]:
-        r = requests.get(f"{self._base}/health", timeout=5)
+        r = requests.get(f"{self._base}/health", timeout=5, headers=self._headers())
         r.raise_for_status()
         return cast(Dict[str, Any], r.json())
 
     def list_topics(self) -> List[Dict[str, Any]]:
-        r = requests.get(f"{self._base}/api/topics", timeout=5)
+        r = requests.get(f"{self._base}/api/topics", timeout=5, headers=self._headers())
         r.raise_for_status()
         return cast(List[Dict[str, Any]], r.json())
 
     def create_topic(self, name: str, description: Optional[str] = None) -> Dict[str, Any]:
         r = requests.post(
             f"{self._base}/api/topics",
-            json={"id": name, "name": name, "description": description},
+            json={"name": name, "description": description},
             timeout=5,
+            headers=self._headers(),
         )
         if r.status_code == 409:
             # Return existing topic by name.
@@ -47,6 +56,7 @@ class ApiClient:
             f"{self._base}/api/topics/{topic_id}/ask",
             json={"question": question, "max_sources": max_sources},
             timeout=30,
+            headers=self._headers(),
         )
         r.raise_for_status()
         return cast(Dict[str, Any], r.json())
@@ -56,6 +66,7 @@ class ApiClient:
             f"{self._base}/api/topics/{topic_id}/notes",
             json={"title": title, "body": body, "tags": tags},
             timeout=10,
+            headers=self._headers(),
         )
         r.raise_for_status()
         return cast(Dict[str, Any], r.json())
