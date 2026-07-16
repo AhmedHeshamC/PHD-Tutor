@@ -1,4 +1,5 @@
 """Regression tests for streaming endpoint emitting sources (GPT-5.6 review Finding 5)."""
+
 from __future__ import annotations
 
 import pytest
@@ -25,9 +26,7 @@ class _FakeSearch:
     async def search(self, query, max_results=None, timeout_s=None):  # type: ignore[no-untyped-def]
         from ai_tutor.app.schemas import SearchResult
 
-        return [
-            SearchResult(title="Src", url="https://e.com/1", snippet="snip", source="google")
-        ]
+        return [SearchResult(title="Src", url="https://e.com/1", snippet="snip", source="google")]
 
 
 @pytest.fixture
@@ -49,7 +48,6 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path) -> TestClient:
             return True
 
         async def search(self, query, max_results, timeout_s):  # type: ignore[override]
-
             return await _FakeSearch().search(query, max_results, timeout_s)
 
     orch = SearchOrchestrator(settings)
@@ -74,7 +72,7 @@ def test_stream_emits_sources_event(client: TestClient) -> None:
     assert r.status_code == 200
     body = r.text
     # The SSE stream must include a `sources` event carrying the cited list.
-    assert 'event: sources' in body
+    assert "event: sources" in body
     assert "https://e.com/1" in body
     # And still stream tokens.
-    assert 'event: token' in body
+    assert "event: token" in body

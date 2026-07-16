@@ -1,4 +1,5 @@
 """Regression tests for rate limiting coverage (GPT-5.6 review Finding 4)."""
+
 from __future__ import annotations
 
 import pytest
@@ -47,7 +48,6 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path) -> TestClient:
             return True
 
         async def search(self, query, max_results, timeout_s):  # type: ignore[override]
-
             return await _FakeSearch().search(query, max_results, timeout_s)
 
     orch = SearchOrchestrator(settings)
@@ -85,7 +85,6 @@ def test_ask_is_rate_limited(client: TestClient) -> None:
     r = client.post("/api/topics", json={"name": "Y"})
     tid = r.json()["id"]
     statuses = [
-        client.post(f"/api/topics/{tid}/ask", json={"question": "q"}).status_code
-        for _ in range(15)
+        client.post(f"/api/topics/{tid}/ask", json={"question": "q"}).status_code for _ in range(15)
     ]
     assert 429 in statuses

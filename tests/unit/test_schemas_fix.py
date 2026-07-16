@@ -1,4 +1,5 @@
 """Regression tests for request-contract validation (GPT-5.6 review Finding 2)."""
+
 from __future__ import annotations
 
 import pytest

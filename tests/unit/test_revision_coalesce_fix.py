@@ -1,4 +1,5 @@
 """Regression tests for revision in-flight coalescing (GPT-5.6 review Finding 3)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -36,6 +37,7 @@ def _make(temp_db: str, llm) -> RevisionService:
 def test_concurrent_requests_coalesce(temp_db: str) -> None:
     llm = _CountingLLM()
     svc, tid = _make(temp_db, llm)
+
     # Fire several simultaneous first requests for the same unchanged notes.
     async def _run() -> list:
         return list(await asyncio.gather(*[svc.summarize(tid) for _ in range(5)]))

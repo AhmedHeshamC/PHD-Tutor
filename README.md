@@ -54,7 +54,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pre-commit install
 cp .env.example .env        # add OPENAI_API_KEY (and optional search keys)
-pytest                      # strict TDD suite (62 tests)
+pytest                      # strict TDD suite (76 tests)
 ./run.sh                    # starts API :8000 + UI :8501
 # or separately:
 uvicorn ai_tutor.app.main:app --reload --port 8000
@@ -99,6 +99,13 @@ A GPT-5.6 review flagged five issues; all are fixed with regression tests:
 3. `create_app` ignored configured `db_path` → explicit `db_path` threaded through connection + repositories.
 4. Malformed FTS query → 500 → safe query builder + `422`.
 5. Failed revision-LLM future cached indefinitely → cache stores results; failures evicted so retries succeed.
+
+A second GPT-5.6 review flagged five more issues; all fixed with regression tests:
+1. UI couldn't use the API-key gate → UI sends `X-API-Key` from `api_key` (not the OpenAI key); `create_topic` uses `name` not `id`.
+2. Permissive contracts → dedicated `TopicCreate` schema; bounded/validated question/note/tag/source sizes.
+3. Revision cache didn't coalesce concurrent requests → in-flight task dedupe (1 LLM call); failed tasks evicted.
+4. Rate limiting incomplete → DELETE routes now limited; process-local limitation documented.
+5. Streaming endpoint omitted sources → `/ask/stream` emits a `sources` SSE event before tokens.
 
 ## License
 
