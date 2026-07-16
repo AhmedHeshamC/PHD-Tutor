@@ -9,7 +9,14 @@ if [ ! -d .venv ]; then
   python3 -m venv .venv
   # shellcheck disable=SC1091
   . .venv/bin/activate
-  pip install -q -e ".[dev]"
+  pip install -q --upgrade pip
+  # Prefer the committed, pinned lockfile for reproducible/offline installs.
+  if [ -f requirements.lock.txt ]; then
+    pip install -q -r requirements.lock.txt
+  else
+    pip install -q -e ".[dev]"
+  fi
+  pip install -q -e .
 else
   # shellcheck disable=SC1091
   . .venv/bin/activate

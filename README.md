@@ -49,19 +49,28 @@ This project was built with **Codex (GPT-5.6)** during the hackathon submission 
 
 ## Quickstart (local)
 
+Reproducible, pinned installs use the committed lockfiles (no guessing versions, works offline once wheels are cached):
+
 ```bash
+make install        # pinned runtime deps from requirements.lock.txt + editable pkg
+make install-dev    # + dev/quality tools from requirements-dev.lock.txt
+# or manually:
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -r requirements.lock.txt && pip install -e .
+pip install -r requirements-dev.lock.txt
+```
+
+Then:
+
+```bash
 pre-commit install
 cp .env.example .env        # add OPENAI_API_KEY (and optional search keys)
 pytest                      # strict TDD suite (76 tests)
 ./run.sh                    # starts API :8000 + UI :8501
-# or separately:
-uvicorn ai_tutor.app.main:app --reload --port 8000
-streamlit run ai_tutor/ui/app.py --server.port 8501
 ```
 
-Open http://localhost:8501. The API docs are at http://localhost:8000/docs.
+> Note: `run.sh` prefers `requirements.lock.txt` when present, falling back to `pip install -e ".[dev]"`.
+> Regenerate lockfiles after changing `pyproject.toml` deps with `make lock`.
 
 ## Hosted demo
 
