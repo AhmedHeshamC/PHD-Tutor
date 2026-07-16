@@ -1,0 +1,88 @@
+"""NCBI PubMed (E-utilities) provider (Strategy, no API key required)."""
+from __future__ import annotations
+
+from typing import List
+
+import httpx
+
+from ai_tutor.app.config import Settings
+from ai_tutor.app.schemas import SearchResult
+from ai_tutor.app.search.base import SearchProvider
+
+_ESEARCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
+_EFETCH = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
+
+
+class PubMedProvider(SearchProvider):
+    name = "pubmed"
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    @property
+    def available(self) -> bool:
+        # E-utilities require no key; always available.
+        return True
+
+    async def search(self, query: str, max_results: int, timeout_s: float) -> List[SearchResult]:
+        headers = {"User-Agent": f"AI-Tutor/1.0 ({self._settings.ncbi_tool_email})"}
+        async with httpx.AsyncClient(timeout=timeout_s, headers=headers) as client:
+            es = await client.get(
+                _ESEARCH,
+                params={
+                    "db": "pubmed",
+                    "term": query,
+                    "retmode": "json",
+                    "retmax": min(max_results, 50),
+                },
+            )
+            es.raise_for_status()
+            ids = es.json().get("esearchresult", {}).get("idlist", [])
+            if not ids:
+                return []
+            fe = await client.get(
+                _EFETCH,
+                params={
+                    "db": "pubmed",
+                    "id": ",".join(ids),
+                    "rettype": "abstract",
+                    "retmode": "xml",
+                },
+            )
+            fe.raise_for_status()
+            xml = fe.text
+        return self._parse(xml, ids)
+
+    @staticmethod
+    def _parse(xml: str, ids: List[str]) -> List[SearchResult]:
+        """Parse PubMed abstracts XML into SearchResult objects (no external deps)."""
+        import xml.etree.ElementTree as ET
+
+        results: List[SearchResult] = []
+        try:
+            root = ET.fromstring(xml)
+        except ET.ParseError:
+            return results
+        for article in root.findall(".//PubmedArticle"):
+            pmid_el = article.find(".//PMID")
+            pmid = pmid_el.text if pmid_el is not None else ""
+            title_el = article.find(".//ArticleTitle")
+            title = (title_el.text or "") if title_el is not None else ""
+            abstract_parts = [
+                ab.text or ""
+                for ab in article.findall(".//Abstract/AbstractText")
+            ]
+            snippet = " ".join(p for p in abstract_parts if p).strip()
+            if not snippet:
+                snippet = title
+            url = f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" if pmid else ""
+            results.append(
+                SearchResult(
+                    title=title or f"PubMed {pmid}",
+                    url=url,
+                    snippet=snippet[:400],
+                    source="pubmed",
+                    score=1.0,
+                )
+            )
+        return results

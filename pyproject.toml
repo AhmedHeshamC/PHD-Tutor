@@ -51,6 +51,11 @@ ignore = ["B008", "RUF009"]
 # schemas.py must stay 3.9-runtime compatible (pydantic evaluates annotations),
 # so PEP 604 / builtin generic aliases are intentionally avoided there.
 "ai_tutor/app/schemas.py" = ["UP006", "UP007", "UP035"]
+# Search/LLM/service modules use PEP 604 (X | None) only in function signatures,
+# which is safe under `from __future__ import annotations` on 3.9 at runtime.
+"ai_tutor/app/search/*.py" = ["UP006", "UP007", "UP035", "TCH001", "TCH003"]
+"ai_tutor/app/llm/*.py" = ["UP006", "UP007", "UP035"]
+"ai_tutor/app/services/*.py" = ["UP006", "UP007", "UP035"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["ai_tutor"]
