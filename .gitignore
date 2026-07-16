@@ -1,0 +1,85 @@
+# ---------------------------------------------------------------------------
+# AI-Tutor — comprehensive .gitignore
+# ---------------------------------------------------------------------------
+
+# ---- Python bytecode / caches ----
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.pyc
+
+# ---- Virtual environments ----
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+
+# ---- Packaging / build artifacts ----
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+pip-wheel-metadata/
+wheels/
+
+# ---- Testing / coverage ----
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# ---- Secrets / environment ----
+.env
+.env.*
+*.env
+secrets.json
+credentials.json
+*.pem
+*.key
+
+# ---- Databases (runtime data, not source) ----
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+data/
+!data/.gitkeep
+
+# ---- Editor / OS ----
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+*~
+
+# ---- Logs ----
+*.log
+logs/
+
+# ---- Streamlit / FastAPI local ----
+.streamlit/secrets.toml
+
+# ---- Node (if any frontend tooling added later) ----
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ---- Misc ----
+*.bak
+*.tmp
+*.temp
