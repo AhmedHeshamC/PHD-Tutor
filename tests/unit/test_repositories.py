@@ -18,7 +18,7 @@ def test_topic_unique_name(temp_db) -> None:
     repo.create("Dup", None)
     try:
         repo.create("Dup", None)
-        assert False, "expected uniqueness error"
+        raise AssertionError("expected uniqueness error")
     except Exception:
         pass
 

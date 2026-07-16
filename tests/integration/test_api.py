@@ -1,17 +1,19 @@
 """Integration tests for the FastAPI app (mocked LLM + search)."""
 from __future__ import annotations
 
-import asyncio
-from typing import AsyncIterator, List, Optional
+from typing import TYPE_CHECKING
 
 import pytest
 from fastapi.testclient import TestClient
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
 
 from ai_tutor.app.config import Settings
 from ai_tutor.app.db import connection
 from ai_tutor.app.db.connection import init_db
 from ai_tutor.app.main import create_app
-from ai_tutor.app.schemas import AskResponse, SearchResult
+from ai_tutor.app.schemas import SearchResult
 
 
 class _FakeLLM:
@@ -28,25 +30,23 @@ class _FakeSearch:
             SearchResult(title="Src", url="https://e.com/1", snippet="snip", source="google")
         ]
 
-    async def search(self, query, max_results=None, timeout_s=None) -> List[SearchResult]:
+    async def search(self, query, max_results=None, timeout_s=None) -> list[SearchResult]:
         return self._results
 
 
 @pytest.fixture
-def client(monkeypatch: pytest.MonkeyPatch, tmp_path: pytest.FixtureRequest) -> TestClient:  # type: ignore[valid-type]
+def client(monkeypatch: pytest.MonkeyPatch, tmp_path) -> TestClient:
     db = str(tmp_path / "it.db")
     settings = Settings(openai_api_key="x", db_path=db)
     monkeypatch.setattr("ai_tutor.app.config.get_settings", lambda: settings)
     connection._local.conn = None  # type: ignore[attr-defined]
     init_db(db)
-    app = create_app(settings)
     # Inject fakes into the service singletons used by the app.
     import ai_tutor.app.main as main_mod
-    from ai_tutor.app.services import revision as rev_mod
-    from ai_tutor.app.services import tutor as tutor_mod
     from ai_tutor.app.search.base import SearchProvider
     from ai_tutor.app.search.orchestrator import SearchOrchestrator
-    from ai_tutor.app.schemas import SearchResult
+    from ai_tutor.app.services import revision as rev_mod
+    from ai_tutor.app.services import tutor as tutor_mod
 
     class _FakeProvider(SearchProvider):
         name = "fake"

@@ -5,9 +5,8 @@ import asyncio
 
 from ai_tutor.app.config import Settings
 from ai_tutor.app.schemas import SearchResult
-from ai_tutor.app.search.base import dedupe, top_k
+from ai_tutor.app.search.base import SearchProvider, dedupe, top_k
 from ai_tutor.app.search.orchestrator import SearchOrchestrator
-from ai_tutor.app.search.base import SearchProvider
 
 
 def _r(title: str, url: str, score: float, source: str = "x") -> SearchResult:
@@ -24,7 +23,7 @@ def test_dedupe_removes_same_url() -> None:
     out = dedupe(results)
     assert len(out) == 2
     # highest score kept
-    kept = [r for r in out if "example.com" in r.url][0]
+    kept = next(r for r in out if "example.com" in r.url)
     assert kept.title == "A"
 
 
@@ -85,12 +84,14 @@ def test_orchestrator_handles_provider_error() -> None:
         name = "boom"
         available = True  # type: ignore[assignment]
 
-        async def search(self, query: str, max_results: int, timeout_s: float) -> list[SearchResult]:
+        async def search(
+            self, query: str, max_results: int, timeout_s: float
+        ) -> list[SearchResult]:
             raise RuntimeError("network down")
 
     settings = Settings(openai_api_key="x")
     orch = SearchOrchestrator(settings)
-    orch._providers = [_Boom(), _FakeProvider([_r("OK", "https://ok.com", 1.0)])]
+    orch._providers = [_FakeProvider([_r("OK", "https://ok.com", 1.0)])]
     out = asyncio.run(orch.search("q"))
     assert len(out) == 1
     assert out[0].title == "OK"

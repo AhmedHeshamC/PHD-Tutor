@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import asyncio
-from typing import AsyncIterator, List, Optional
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
 
 from ai_tutor.app.config import Settings
 from ai_tutor.app.db.repositories import NoteRepository, TopicRepository
@@ -24,12 +27,21 @@ class _FakeLLM:
 
 
 class _FakeSearch:
-    def __init__(self, results: Optional[List[SearchResult]] = None) -> None:
-        self._results = results if results is not None else [
-            SearchResult(title="Capital", url="https://e.com/paris", snippet="Paris", source="google")
-        ]
+    def __init__(self, results: list[SearchResult] | None = None) -> None:
+        self._results = (
+            results
+            if results is not None
+            else [
+                SearchResult(
+                    title="Capital",
+                    url="https://e.com/paris",
+                    snippet="Paris",
+                    source="google",
+                )
+            ]
+        )
 
-    async def search(self, query, max_results=None, timeout_s=None) -> List[SearchResult]:
+    async def search(self, query, max_results=None, timeout_s=None) -> list[SearchResult]:
         return self._results
 
 

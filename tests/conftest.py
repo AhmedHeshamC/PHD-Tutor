@@ -1,6 +1,7 @@
 """Shared pytest fixtures (TDD)."""
 from __future__ import annotations
 
+import contextlib
 import os
 import tempfile
 from pathlib import Path
@@ -25,7 +26,5 @@ def temp_db(monkeypatch: pytest.MonkeyPatch) -> Path:
     init_db(str(p))
     yield str(p)
     for suffix in ("", "-wal", "-shm"):
-        try:
+        with contextlib.suppress(FileNotFoundError):
             Path(str(p) + suffix).unlink()
-        except FileNotFoundError:
-            pass
