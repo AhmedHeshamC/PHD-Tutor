@@ -73,20 +73,26 @@ class ApiClient:
 
     def list_notes(self, topic_id: str, q: Optional[str] = None) -> List[Dict[str, Any]]:
         params = {"q": q} if q else {}
-        r = requests.get(f"{self._base}/api/topics/{topic_id}/notes", params=params, timeout=10)
+        r = requests.get(
+            f"{self._base}/api/topics/{topic_id}/notes", params=params, timeout=10,
+            headers=self._headers(),
+        )
         r.raise_for_status()
         return cast(List[Dict[str, Any]], r.json())
 
     def update_note(self, note_id: str, **fields: Any) -> Dict[str, Any]:
-        r = requests.put(f"{self._base}/api/notes/{note_id}", json=fields, timeout=10)
+        r = requests.put(f"{self._base}/api/notes/{note_id}", json=fields, timeout=10,
+                         headers=self._headers())
         r.raise_for_status()
         return cast(Dict[str, Any], r.json())
 
     def delete_note(self, note_id: str) -> None:
-        r = requests.delete(f"{self._base}/api/notes/{note_id}", timeout=10)
+        r = requests.delete(f"{self._base}/api/notes/{note_id}", timeout=10,
+                            headers=self._headers())
         r.raise_for_status()
 
     def revision(self, topic_id: str) -> Dict[str, Any]:
-        r = requests.get(f"{self._base}/api/topics/{topic_id}/revision", timeout=30)
+        r = requests.get(f"{self._base}/api/topics/{topic_id}/revision", timeout=30,
+                         headers=self._headers())
         r.raise_for_status()
         return cast(Dict[str, Any], r.json())
