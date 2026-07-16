@@ -47,6 +47,11 @@ target-version = "py39"
 select = ["E", "F", "I", "B", "UP", "C4", "SIM", "TCH", "RUF"]
 ignore = ["B008", "RUF009"]
 
+[tool.ruff.lint.per-file-ignores]
+# schemas.py must stay 3.9-runtime compatible (pydantic evaluates annotations),
+# so PEP 604 / builtin generic aliases are intentionally avoided there.
+"ai_tutor/app/schemas.py" = ["UP006", "UP007", "UP035"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["ai_tutor"]
 
