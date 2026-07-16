@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections.abc import AsyncIterator
 
 import pytest
 from fastapi.testclient import TestClient
-
-if TYPE_CHECKING:
-    from collections.abc import AsyncIterator
 
 from ai_tutor.app.config import Settings
 from ai_tutor.app.db import connection
@@ -68,6 +65,10 @@ def client(monkeypatch: pytest.MonkeyPatch, tmp_path) -> TestClient:
     main_mod.TutorService = lambda *a, **k: tutor  # type: ignore[assignment]
     main_mod.RevisionService = lambda *a, **k: rev  # type: ignore[assignment]
     app2 = create_app(settings)
+    # Reset sse-starlette's global exit event so a fresh TestClient loop recreates it.
+    from sse_starlette.sse import AppStatus
+
+    AppStatus.should_exit_event = None
     with TestClient(app2) as c:
         yield c
 

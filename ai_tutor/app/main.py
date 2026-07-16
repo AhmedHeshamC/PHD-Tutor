@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from collections import defaultdict
 from typing import AsyncIterator, Optional
@@ -125,6 +126,9 @@ def create_app(settings: Optional[Settings] = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Topic not found")
 
         async def event_gen() -> AsyncIterator[dict[str, str]]:
+            # Run search up front so we can emit the cited sources before tokens.
+            srcs = await tutor._search.search(req.question, req.max_sources)
+            yield {"event": "sources", "data": json.dumps([s.model_dump() for s in srcs])}
             async for token in tutor.ask_stream(topic_id, req.question, req.max_sources):
                 yield {"event": "token", "data": token}
 
