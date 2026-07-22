@@ -144,6 +144,6 @@ def test_revision_cache_invalidates(temp_db: str) -> None:
     asyncio.run(svc.summarize(topic.id))  # cached, no new LLM call
     assert calls["n"] == 1
     notes.create(topic.id, "N2", "b2")
-    svc.invalidate(topic.id)
+    svc.invalidate_sync(topic.id)
     asyncio.run(svc.summarize(topic.id))  # invalidated -> new call
     assert calls["n"] == 2

@@ -47,6 +47,8 @@ class LLMClient:
             messages=messages,
             temperature=0.2,
             stream=True,
+            timeout=30.0,
+            max_tokens=2048,
         )
         async for chunk in stream:  # type: ignore[union-attr]
             delta = chunk.choices[0].delta.content
@@ -63,5 +65,7 @@ class LLMClient:
             messages=messages,
             temperature=temperature,
             stream=False,
+            timeout=30.0,
+            max_tokens=2048,
         )
         return resp.choices[0].message.content or ""  # type: ignore[union-attr]

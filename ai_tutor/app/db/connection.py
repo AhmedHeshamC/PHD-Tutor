@@ -108,13 +108,47 @@ def get_connection(db_path: Optional[str] = None) -> sqlite3.Connection:
     return conn
 
 
+# Nesting depth per connection object id (sqlite3.Connection has no __dict__).
+_nest_depth_by_conn: dict[int, int] = {}
+
+
+def _nest_depth(conn: sqlite3.Connection) -> int:
+    return _nest_depth_by_conn.get(id(conn), 0)
+
+
+def _set_nest_depth(conn: sqlite3.Connection, depth: int) -> None:
+    cid = id(conn)
+    if depth <= 0:
+        _nest_depth_by_conn.pop(cid, None)
+    else:
+        _nest_depth_by_conn[cid] = depth
+
+
 @contextmanager
 def connection(db_path: Optional[str] = None) -> Iterator[sqlite3.Connection]:
-    """Yield a connection for the given path; commit on success, rollback on error."""
+    """Yield a connection; nested uses use SAVEPOINTs so inner rollback is local."""
     conn = get_connection(db_path)
-    try:
-        yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
+    depth = _nest_depth(conn)
+    if depth == 0:
+        _set_nest_depth(conn, 1)
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            _set_nest_depth(conn, 0)
+    else:
+        sp = f"sp_{depth}"
+        _set_nest_depth(conn, depth + 1)
+        conn.execute(f"SAVEPOINT {sp}")
+        try:
+            yield conn
+            conn.execute(f"RELEASE SAVEPOINT {sp}")
+        except Exception:
+            conn.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+            conn.execute(f"RELEASE SAVEPOINT {sp}")
+            raise
+        finally:
+            _set_nest_depth(conn, depth)

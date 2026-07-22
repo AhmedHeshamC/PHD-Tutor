@@ -7,7 +7,7 @@ from ai_tutor.app.config import Settings
 
 def test_defaults() -> None:
     s = Settings(openai_api_key="", google_api_key="", bing_api_key="")
-    assert s.openai_model == "gpt-5.6"
+    assert s.openai_model == "gpt-4o"
     assert s.search_timeout_s == 5.0
     assert s.has_openai is False
 

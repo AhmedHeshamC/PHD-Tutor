@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     # OpenAI
     openai_api_key: str = ""
-    openai_model: str = "gpt-5.6"
+    openai_model: str = "gpt-4o"
 
     # Search providers (optional; missing keys => provider skipped)
     google_api_key: str = ""
@@ -27,12 +27,19 @@ class Settings(BaseSettings):
     max_search_results: int = 8
     rate_limit_per_minute: int = 30
 
+    # Redis (for distributed rate limiting and caching)
+    redis_url: str = ""  # Empty = skip Redis, use in-memory fallback
+    redis_cache_ttl: int = 3600  # Cache TTL in seconds (1 hour)
+    redis_rate_limit_ttl: int = 60  # Rate limit window in seconds (1 minute)
+
     # Database
     db_path: str = "ai_tutor.db"
 
     # API authorization (hosted demo). If set, all /api routes require X-API-Key.
     api_key: str = ""
     allowed_origin: str = ""
+    # Comma-separated proxy IPs allowed to set X-Forwarded-For (empty = ignore XFF).
+    trusted_proxies: str = ""
 
     @property
     def auth_enabled(self) -> bool:
@@ -57,6 +64,10 @@ class Settings(BaseSettings):
     @property
     def has_openai(self) -> bool:
         return bool(self.openai_api_key)
+
+    @property
+    def has_redis(self) -> bool:
+        return bool(self.redis_url)
 
     def enabled_search_providers(self) -> list[str]:
         """Return names of providers that have the required credentials."""

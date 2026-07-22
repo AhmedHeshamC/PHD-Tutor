@@ -23,11 +23,15 @@ repos:
       - id: mypy
         # Relies on pyproject.toml [tool.mypy] (strict, warn_unused_ignores=false).
         # Do NOT pass --strict here; it would override warn_unused_ignores.
+        # Intentionally omit streamlit: modern streamlit/numpy stubs need
+        # python_version>=3.12 for `type` statements; ignore_missing_imports
+        # covers UI imports under our 3.9/3.10 type-check target.
         additional_dependencies:
           - "pydantic>=2.6"
           - "pydantic-settings>=2.2"
           - "fastapi>=0.110"
           - "types-requests>=2.31"
-          - "streamlit>=1.34"
           - "openai>=1.30"
+          - "defusedxml>=0.7"
         files: ^ai_tutor/
+        exclude: ^ai_tutor/ui/app\.py$

@@ -83,9 +83,17 @@ class TopicRepository:
             row = conn.execute("SELECT * FROM topics WHERE name = ?", (name,)).fetchone()
         return _row_to_topic(row) if row else None
 
-    def list(self) -> list[Topic]:
+    def list(
+        self, skip: int | None = None, limit: int | None = None
+    ) -> list[Topic]:
+        # Clamp negative values to 0; None means no limit
+        skip = max(skip or 0, 0) if skip is not None else 0
+        limit = max(limit or 0, 0) if limit is not None else 999999
         with connection(self._db_path) as conn:
-            rows = conn.execute("SELECT * FROM topics ORDER BY updated_at DESC").fetchall()
+            rows = conn.execute(
+                "SELECT * FROM topics ORDER BY updated_at DESC LIMIT ? OFFSET ?",
+                (limit, skip)
+            ).fetchall()
         return [_row_to_topic(r) for r in rows]
 
     def delete(self, topic_id: str) -> bool:
@@ -134,12 +142,21 @@ class NoteRepository:
             row = conn.execute("SELECT * FROM notes WHERE id = ?", (note_id,)).fetchone()
         return _row_to_note(row) if row else None
 
-    def list_by_topic(self, topic_id: str) -> list[Note]:
+    def list_by_topic(
+        self, topic_id: str, skip: int | None = None, limit: int | None = None
+    ) -> list[Note]:
+        # Clamp negative values to 0; None means no limit
+        skip = max(skip or 0, 0) if skip is not None else 0
+        limit = max(limit or 0, 0) if limit is not None else 999999
+        sql = "SELECT * FROM notes WHERE topic_id = ? ORDER BY updated_at DESC"
+        params: tuple[object, ...] = (topic_id,)
+        sql += " LIMIT ?"
+        params = (*params, limit)
+        if skip > 0:
+            sql += " OFFSET ?"
+            params = (*params, skip)
         with connection(self._db_path) as conn:
-            rows = conn.execute(
-                "SELECT * FROM notes WHERE topic_id = ? ORDER BY updated_at DESC",
-                (topic_id,),
-            ).fetchall()
+            rows = conn.execute(sql, params).fetchall()
         return [_row_to_note(r) for r in rows]
 
     def search(self, topic_id: str, query: str, limit: int = 20) -> list[Note]:

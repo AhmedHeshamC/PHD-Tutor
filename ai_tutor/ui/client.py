@@ -3,10 +3,20 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, cast
+from urllib.parse import urlparse
 
 import requests
 
 from ai_tutor.app.config import get_settings
+
+
+def safe_markdown_link(title: str, url: str, source: str = "") -> str:
+    """Render a source line; non-http(s) URLs are shown as plain text (no XSS)."""
+    scheme = urlparse(url).scheme.lower() if url else ""
+    prefix = f"[{source}] " if source else ""
+    if scheme in {"http", "https"}:
+        return f"{prefix}[{title}]({url})"
+    return f"{prefix}{title}"
 
 
 class ApiClient:
@@ -14,9 +24,8 @@ class ApiClient:
 
     def __init__(self, base_url: str = "http://localhost:8000", api_key: str = "") -> None:
         self._base = base_url.rstrip("/")
-        # The demo API key (X-API-Key) used to authenticate against the backend.
-        # Falls back to the configured api_key; never the OpenAI key.
-        self._api_key = api_key or get_settings().api_key
+        # Explicit UI credential only — never fall back to backend Settings.api_key.
+        self._api_key = api_key
         self._openai_key = get_settings().openai_api_key
 
     def _headers(self) -> dict[str, str]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import List
 
 from ai_tutor.app.config import Settings
@@ -14,6 +15,8 @@ from ai_tutor.app.search.pubmed import PubMedProvider
 
 # Source weights for blended scoring (academic sources slightly favored).
 _SOURCE_WEIGHTS = {"pubmed": 1.2, "google": 1.0, "bing": 1.0}
+
+logger = logging.getLogger("ai_tutor.search")
 
 
 class SearchOrchestrator:
@@ -41,7 +44,8 @@ class SearchOrchestrator:
         async def _safe(p: SearchProvider) -> List[SearchResult]:
             try:
                 return await p.search(query, limit, to)
-            except Exception:
+            except Exception as exc:
+                logger.warning("Search provider %s failed: %s", p.name, exc, exc_info=True)
                 return []
 
         tasks = [_safe(p) for p in self._providers if p.available]

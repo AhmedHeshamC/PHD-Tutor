@@ -10,12 +10,17 @@ from ai_tutor.app.config import Settings
 from ai_tutor.app.schemas import SearchResult
 from ai_tutor.app.search.base import SearchProvider
 
+# Connection pooling limits: max 10 concurrent connections, 5 keepalive
+_CONNECTION_LIMITS = httpx.Limits(max_connections=10, max_keepalive_connections=5)
+_DEFAULT_TIMEOUT = 10.0
+
 
 class BingProvider(SearchProvider):
     name = "bing"
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
+        self._client = httpx.AsyncClient(limits=_CONNECTION_LIMITS, timeout=_DEFAULT_TIMEOUT)
 
     @property
     def available(self) -> bool:
@@ -30,12 +35,14 @@ class BingProvider(SearchProvider):
             "count": str(min(max_results, 50)),
             "textDecorations": "false",
         }
-        async with httpx.AsyncClient(timeout=timeout_s) as client:
-            resp = await client.get(
-                "https://api.bing.microsoft.com/v7.0/search", headers=headers, params=params
-            )
-            resp.raise_for_status()
-            data = resp.json()
+        resp = await self._client.get(
+            "https://api.bing.microsoft.com/v7.0/search",
+            headers=headers,
+            params=params,
+            timeout=timeout_s,
+        )
+        resp.raise_for_status()
+        data = resp.json()
         items = data.get("webPages", {}).get("value", [])
         results: List[SearchResult] = []
         for item in items[:max_results]:
@@ -49,3 +56,7 @@ class BingProvider(SearchProvider):
                 )
             )
         return results
+    
+    async def close(self) -> None:
+        """Clean up the httpx client."""
+        await self._client.aclose()

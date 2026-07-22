@@ -60,6 +60,6 @@ def test_invalidate_clears_cache(temp_db: str) -> None:
     llm = _FlakyLLM(fail_times=0)
     svc, tid = _make(temp_db, llm)
     asyncio.run(svc.summarize(tid))
-    svc.invalidate(tid)
+    svc.invalidate_sync(tid)
     asyncio.run(svc.summarize(tid))
     assert llm._calls == 2

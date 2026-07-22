@@ -6,7 +6,6 @@ import re
 
 # FTS5 boolean operators / structural tokens that are unsafe on their own.
 _RESERVED = re.compile(r"^\s*(AND|OR|NOT|NEAR|\\b\d+\\b)\s*$", re.IGNORECASE)
-_HAS_STRUCT = re.compile(r'["()*^\s]')
 
 
 def is_safe_fts(query: str) -> bool:

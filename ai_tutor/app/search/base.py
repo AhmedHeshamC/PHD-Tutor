@@ -24,26 +24,43 @@ class SearchProvider(ABC):
         return True
 
 
+def is_safe_url(url: str) -> bool:
+    """Return True only for http/https URLs with a network location."""
+    from urllib.parse import urlsplit
+
+    if not url or not url.strip():
+        return False
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return False
+    return parts.scheme.lower() in {"http", "https"} and bool(parts.netloc)
+
+
 def _normalize_url(url: str) -> str:
     """Normalize a URL for dedup (drop trailing slash, fragment, lower host)."""
     from urllib.parse import urlsplit, urlunsplit
 
     try:
         parts = urlsplit(url)
+        if parts.scheme.lower() not in {"http", "https"}:
+            return ""
         host = parts.netloc.lower()
         path = parts.path.rstrip("/")
         return urlunsplit((parts.scheme.lower(), host, path, parts.query, ""))
-    except Exception:  # pragma: no cover - defensive
-        return url.strip().lower()
+    except ValueError:  # pragma: no cover - defensive
+        return ""
 
 
 def dedupe(results: List[SearchResult]) -> List[SearchResult]:
-    """Deduplicate by normalized URL, keeping the highest-scored first occurrence."""
+    """Deduplicate by normalized URL, dropping non-http(s) schemes."""
     seen: set[str] = set()
     out: List[SearchResult] = []
     for r in sorted(results, key=lambda x: x.score, reverse=True):
+        if not is_safe_url(r.url):
+            continue
         key = _normalize_url(r.url)
-        if key in seen:
+        if not key or key in seen:
             continue
         seen.add(key)
         out.append(r)

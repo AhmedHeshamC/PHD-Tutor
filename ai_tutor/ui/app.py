@@ -7,7 +7,7 @@ from typing import Optional, cast
 
 import streamlit as st
 
-from ai_tutor.ui.client import ApiClient
+from ai_tutor.ui.client import ApiClient, safe_markdown_link
 
 API_URL = os.getenv("AI_TUTOR_API", "http://localhost:8000")
 # Demo API key sent as X-API-Key when the backend enforces API_KEY.
@@ -43,7 +43,7 @@ def tab_ask(client: ApiClient, topic_id: str | None) -> None:
         if resp.get("sources"):
             st.subheader("Sources")
             for i, s in enumerate(resp["sources"], 1):
-                st.markdown(f"{i}. [{s['source']}] [{s['title']}]({s['url']})")
+                st.markdown(f"{i}. {safe_markdown_link(s['title'], s['url'], s['source'])}")
         else:
             st.caption("No web sources used (answered from model knowledge).")
 
